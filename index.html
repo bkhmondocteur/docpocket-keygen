@@ -1147,9 +1147,25 @@
                     </div>
 
                     <div id="medoc-v2-pem-block" class="form-group">
-                        <label>Clé privée de signature (<code>issuer-ed25519.pem</code>) *</label>
-                        <input type="file" id="medoc_pem_file" class="form-control" accept=".pem">
-                        <small style="color:var(--text-muted); font-size:0.76rem;">Traitement 100 % local et hors-ligne : la clé privée ne quitte jamais votre appareil.</small>
+                        <label>Clé privée de signature (<code>issuer-ed25519.pem</code>)</label>
+                        <div id="medoc_pem_saved_banner" style="display:none; background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.35); border-radius:var(--radius-sm); padding:10px 12px; margin-bottom:8px; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <span style="color:#4ade80; font-size:0.84rem; font-weight:600;">✅ Clé Ed25519 mémorisée sur cet appareil (aucun ré-import nécessaire)</span>
+                            <div style="display:flex; gap:6px;">
+                                <button type="button" class="btn-table-action" onclick="showMedocPemImporter()">🔄 Remplacer</button>
+                                <button type="button" class="btn-table-action" onclick="clearSavedMedocPem()" style="color:#f87171;">🗑️ Oublier</button>
+                            </div>
+                        </div>
+                        <div id="medoc_pem_importer_box">
+                            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                <input type="file" id="medoc_pem_file" class="form-control" accept=".pem" style="flex:1; min-width:200px;" onchange="handleMedocPemFileSelect(event)">
+                                <button type="button" class="pill-choice" onclick="toggleMedocPemPaste()">📋 Coller PEM</button>
+                            </div>
+                            <div id="medoc_pem_paste_box" style="display:none; margin-top:8px;">
+                                <textarea id="medoc_pem_text" class="form-control" rows="3" placeholder="-----BEGIN PRIVATE KEY-----&#10;...&#10;-----END PRIVATE KEY-----" style="font-family:monospace; font-size:0.78rem;"></textarea>
+                                <button type="button" class="pill-choice" style="margin-top:6px;" onclick="saveMedocPemFromText()">💾 Mémoriser cette clé</button>
+                            </div>
+                            <small style="color:var(--text-muted); font-size:0.76rem;">Importez ou collez la clé une seule fois : elle sera mémorisée localement sur cet appareil (hors-ligne, jamais envoyée sur Internet).</small>
+                        </div>
                     </div>
 
                     <div class="form-grid-3">
@@ -1911,6 +1927,7 @@
         const STORAGE_REGISTRY_KEY = 'docpocket_unified_registry';
         const STORAGE_FB_URL_KEY = 'docpocket_keygen_firebase_url';
         const STORAGE_FB_AUTH_KEY = 'docpocket_keygen_firebase_auth';
+        const STORAGE_MEDOC_PEM_KEY = 'docpocket_medoc_ed25519_pem';
         const DEFAULT_FIREBASE_URL = 'https://docpocket-rdv-default-rtdb.europe-west1.firebasedatabase.app';
 
         // Sels cryptographiques officiels de chaque application
@@ -2354,6 +2371,83 @@
                 .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
         }
 
+        function getSavedMedocPem() {
+            try {
+                return localStorage.getItem(STORAGE_MEDOC_PEM_KEY) || '';
+            } catch {
+                return '';
+            }
+        }
+
+        function refreshMedocPemUI() {
+            const saved = getSavedMedocPem();
+            const banner = document.getElementById('medoc_pem_saved_banner');
+            const importer = document.getElementById('medoc_pem_importer_box');
+            if (!banner || !importer) return;
+            if (saved) {
+                banner.style.display = 'flex';
+                importer.style.display = 'none';
+            } else {
+                banner.style.display = 'none';
+                importer.style.display = 'block';
+            }
+        }
+
+        function showMedocPemImporter() {
+            const importer = document.getElementById('medoc_pem_importer_box');
+            if (importer) importer.style.display = 'block';
+        }
+
+        function toggleMedocPemPaste() {
+            const box = document.getElementById('medoc_pem_paste_box');
+            if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+        }
+
+        async function validateAndStoreMedocPem(pemText) {
+            const trimmed = (pemText || '').trim();
+            const match = trimmed.match(/^-----BEGIN PRIVATE KEY-----\s+([A-Za-z0-9+/=\s]+)-----END PRIVATE KEY-----$/);
+            if (!match) {
+                throw new Error('Fichier PEM invalide (format PKCS#8 attendu).');
+            }
+            const der = Uint8Array.from(atob(match[1].replace(/\s+/g, '')), c => c.charCodeAt(0));
+            await crypto.subtle.importKey('pkcs8', der, 'Ed25519', false, ['sign']);
+            localStorage.setItem(STORAGE_MEDOC_PEM_KEY, trimmed);
+            refreshMedocPemUI();
+            return trimmed;
+        }
+
+        async function handleMedocPemFileSelect(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            try {
+                const text = await file.text();
+                await validateAndStoreMedocPem(text);
+                showToast('Clé Ed25519 validée et mémorisée sur cet appareil ! 🔐', '✅');
+            } catch (err) {
+                showToast(err.message || 'Clé PEM invalide', '❌');
+            }
+        }
+
+        async function saveMedocPemFromText() {
+            const txt = document.getElementById('medoc_pem_text').value;
+            try {
+                await validateAndStoreMedocPem(txt);
+                document.getElementById('medoc_pem_paste_box').style.display = 'none';
+                showToast('Clé Ed25519 mémorisée avec succès ! 🔐', '✅');
+            } catch (err) {
+                showToast(err.message || 'Clé PEM invalide', '❌');
+            }
+        }
+
+        function clearSavedMedocPem() {
+            if (!confirm('Effacer la clé Ed25519 mémorisée sur cet appareil ?')) return;
+            localStorage.removeItem(STORAGE_MEDOC_PEM_KEY);
+            const fileInput = document.getElementById('medoc_pem_file');
+            if (fileInput) fileInput.value = '';
+            refreshMedocPemUI();
+            showToast('Clé Ed25519 effacée de cet appareil.', '🗑️');
+        }
+
         async function generateMedocKey() {
             const nom = document.getElementById('medoc_nom').value.trim();
             const prenom = document.getElementById('medoc_prenom').value.trim();
@@ -2399,8 +2493,18 @@
             }
 
             const pemFileInput = document.getElementById('medoc_pem_file');
-            if (!pemFileInput || !pemFileInput.files || !pemFileInput.files[0]) {
-                showToast('Sélectionnez votre fichier clé privée issuer-ed25519.pem.', '⚠️');
+            let pemText = getSavedMedocPem();
+            if (!pemText && pemFileInput && pemFileInput.files && pemFileInput.files[0]) {
+                try {
+                    pemText = await validateAndStoreMedocPem(await pemFileInput.files[0].text());
+                } catch (e) {
+                    showToast(e.message || 'Fichier PEM invalide.', '❌');
+                    return;
+                }
+            }
+            if (!pemText) {
+                showToast('Importez ou collez votre clé privée issuer-ed25519.pem (1 seule fois).', '⚠️');
+                showMedocPemImporter();
                 return;
             }
 
@@ -2427,7 +2531,6 @@
             }
 
             try {
-                const pemText = await pemFileInput.files[0].text();
                 const match = pemText.trim().match(/^-----BEGIN PRIVATE KEY-----\s+([A-Za-z0-9+/=\s]+)-----END PRIVATE KEY-----$/);
                 if (!match) {
                     showToast('Fichier PEM invalide (format PKCS#8 attendu).', '❌');
@@ -3718,6 +3821,7 @@
         function initApp() {
             setMedocExpiryYears(1);
             updateMedocCabinetPreview();
+            refreshMedocPemUI();
             renderRegistryTable();
             updateRegistryCountBadge();
             syncFirebaseLicenses(false);
