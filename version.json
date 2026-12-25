@@ -1,7 +1,7 @@
 {
-  "version": "1.0.1",
-  "versionCode": 2,
+  "version": "1.0.2",
+  "versionCode": 3,
   "releaseDate": "2026-12-25",
   "apkUrl": "https://bkhmondocteur.github.io/docpocket-keygen/DocPocket-Keygen.apk",
-  "notes": "Version 1.0.1 : Boutons Modifier, Revoquer et Effacer toujours visibles dans le registre (desktop & mobile) + troncature des cles longues."
+  "notes": "Version 1.0.2 : Nouvelle icone officielle DocPocket Keygen (PWA & Android)."
 }
