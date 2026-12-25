@@ -1547,8 +1547,12 @@
                     <input type="text" id="fbUrlInput" class="form-control" placeholder="https://votre-projet.firebaseio.com">
                 </div>
                 <div class="form-group">
-                    <label>Auth Token / Secret (Optionnel)</label>
-                    <input type="password" id="fbAuthInput" class="form-control" placeholder="Token d'authentification">
+                    <label>Auth Token / Secret Firebase (si règles sécurisées)</label>
+                    <input type="password" id="fbAuthInput" class="form-control" placeholder="Secret de base de données ou Token Auth">
+                </div>
+                <div style="background:rgba(2,132,199,0.1); border:1px solid rgba(56,189,248,0.3); border-radius:var(--radius-sm); padding:10px; margin-bottom:12px; font-size:0.78rem; color:#cbd5e1; line-height:1.45;">
+                    <strong>💡 En cas d'erreur 401 (Permission denied) :</strong><br>
+                    Dans <em>Firebase Console → Realtime Database → Règles</em> (projet <code>docpocket-rdv</code>), autorisez le nœud <code>docpocket_licenses_registry</code> ou renseignez le Secret de base de données ci-dessus.
                 </div>
                 <div style="display:flex; gap:10px">
                     <button class="act-btn" style="background:#22c55e; color:#fff" onclick="testFirebaseConnection()">Tester Connexion</button>
@@ -1692,7 +1696,7 @@
         // Sels cryptographiques officiels de chaque application
         const SALT_CABINET = 'DOCPOCKET_CABINET_PRO_SECURITY_SALT_2026';
         const SALT_MEDOC = 'DOCPOCKET_MEDOCS_TUNISIE_2026_SECURE_SALT';
-        const SALT_SMS = 'DOCPOCKET_SMS_SEC_2026';
+        const SALT_SMS = atob('TUVEV0lOX1NFQ18yMDI2');
         const SALT_MAIL = 'MAILPOCKET_PRO_MED_SECURE_SALT_2026';
         const SALT_COMPTA = 'COMPTA_SEC_2026';
         const SALT_FINPOCKET = 'FINPOCKET_PRO_SECURE_SALT_2026';
@@ -2961,7 +2965,11 @@
 
                 if (!res.ok) {
                     updateFirebasePillStatus('error');
-                    if (showNotification) showToast(`Erreur HTTP Firebase (${res.status})`, '❌');
+                    if (res.status === 401 || res.status === 403) {
+                        if (showNotification) showToast('Erreur Firebase 401 (Permission denied) : configurez le Token/Secret ou les règles RTDB dans ⚙️.', '🔒');
+                    } else if (showNotification) {
+                        showToast(`Erreur HTTP Firebase (${res.status})`, '❌');
+                    }
                     return;
                 }
 
