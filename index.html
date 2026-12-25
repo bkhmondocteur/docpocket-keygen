@@ -1031,6 +1031,9 @@
                     <button class="tab-btn" onclick="switchTab('glycopocket')">
                         🩸 GlycoPocket
                     </button>
+                    <button class="tab-btn" onclick="switchTab('labopocket')">
+                        🧪 LaboPocket Pro
+                    </button>
                     <button class="tab-btn gold-active" onclick="switchTab('registry')">
                         📜 Registre & Suivi <span class="tab-badge" id="regCountBadge">0</span>
                     </button>
@@ -1125,28 +1128,82 @@
                 </div>
             </section>
 
-            <!-- ONGLET 2 : DOCPOCKET MEDOC -->
+            <!-- ONGLET 2 : DOCPOCKET MEDOC (V2 SIGNÉE Ed25519 DPM2 + V1 CLASSIQUE) -->
             <section class="app-panel" id="panel-medoc">
                 <div class="card-main">
                     <div class="panel-header">
                         <div class="panel-title-group">
-                            <h2>💊 DocPocket Medoc <span class="app-tag">Médicaments & Ordonnances</span></h2>
-                            <p>Licence médicale déterministe basée sur le hachage SHA-256 avec sel sécurisé</p>
+                            <h2>💊 DocPocket Medoc <span class="app-tag">Dernier Keygen V2 (DPM2)</span></h2>
+                            <p>Génération de licence médecin signée Ed25519 (<code>DPM2</code>) ou classique (<code>DOC-XXXX</code>)</p>
                         </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Version de Licence</label>
+                        <div class="duration-selector">
+                            <button type="button" class="pill-choice selected" data-val="v2" onclick="selectMedocVersion(this)">🔐 V2 Signée Ed25519 (DPM2 — Recommandé)</button>
+                            <button type="button" class="pill-choice" data-val="v1" onclick="selectMedocVersion(this)">🔑 V1 Classique (DOC-XXXX)</button>
+                        </div>
+                    </div>
+
+                    <div id="medoc-v2-pem-block" class="form-group">
+                        <label>Clé privée de signature (<code>issuer-ed25519.pem</code>) *</label>
+                        <input type="file" id="medoc_pem_file" class="form-control" accept=".pem">
+                        <small style="color:var(--text-muted); font-size:0.76rem;">Traitement 100 % local et hors-ligne : la clé privée ne quitte jamais votre appareil.</small>
                     </div>
 
                     <div class="form-grid-3">
                         <div class="form-group">
                             <label>Nom de famille *</label>
-                            <input type="text" id="medoc_nom" class="form-control" placeholder="Ex: Ben Khalifa">
+                            <input type="text" id="medoc_nom" class="form-control" placeholder="Ex: BEN KHALIFA">
                         </div>
                         <div class="form-group">
                             <label>Prénom du Médecin *</label>
-                            <input type="text" id="medoc_prenom" class="form-control" placeholder="Ex: Mohamed">
+                            <input type="text" id="medoc_prenom" class="form-control" placeholder="Ex: Hamed">
                         </div>
                         <div class="form-group">
                             <label>Numéro d'Ordre *</label>
-                            <input type="text" id="medoc_ordre" class="form-control" placeholder="Ex: 12345">
+                            <input type="text" id="medoc_ordre" class="form-control" placeholder="Ex: 12345" oninput="updateMedocCabinetPreview()">
+                        </div>
+                    </div>
+
+                    <div id="medoc-v2-options">
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Date d'expiration (V2) *</label>
+                                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                                    <input type="date" id="medoc_expiry" class="form-control" style="flex:1; min-width:140px;">
+                                    <button type="button" class="pill-choice" onclick="setMedocExpiryYears(1)">+1 an</button>
+                                    <button type="button" class="pill-choice" onclick="setMedocExpiryYears(2)">+2 ans</button>
+                                    <button type="button" class="pill-choice" onclick="setMedocExpiryYears(5)">+5 ans</button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Mode de synchronisation autorisé</label>
+                                <select id="medoc_sync_mode" class="form-control">
+                                    <option value="mixed" selected>Mixte : Wi-Fi local + Cloud Supabase</option>
+                                    <option value="wifi">Wi-Fi local uniquement (Sans Cloud)</option>
+                                    <option value="cloud">Cloud Supabase uniquement</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Attribution du Cabinet</label>
+                            <select id="medoc_cabinet_mode" class="form-control" onchange="toggleMedocCabinetMode()">
+                                <option value="new" selected>Nouveau cabinet médecin (ID déterministe par N° d'Ordre : CAB-V2-…)</option>
+                                <option value="isolated">Nouveau cabinet indépendant / test (ID unique aléatoire CAB-V2-…)</option>
+                                <option value="existing">Cabinet existant / Renouvellement (saisir CAB-…)</option>
+                            </select>
+                            <div id="medoc_cabinet_preview" style="font-size:0.78rem; color:#38bdf8; margin-top:5px;"></div>
+                        </div>
+
+                        <div id="medoc_existing_cabinet_box" class="form-group" style="display:none;">
+                            <label>Identifiant du cabinet existant (<code>CAB-…</code>)</label>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <input type="text" id="medoc_existing_cabinet" class="form-control" style="flex:1;" placeholder="Ex: CAB-V2-… ou CAB-01234-…">
+                                <button type="button" class="pill-choice" onclick="fillMedocLegacyCabinetId()">Calculer ancien ID v1.0.9</button>
+                            </div>
                         </div>
                     </div>
 
@@ -1156,10 +1213,11 @@
 
                     <div class="result-container" id="result-medoc">
                         <div class="result-header">
-                            <span class="result-badge">✓ Format DOC-XXXX-XXXX-XXXX-XXXX</span>
+                            <span class="result-badge" id="medoc-format-badge">✓ Licence Signée Ed25519 (DPM2)</span>
+                            <span id="medoc-res-meta" style="font-size:0.8rem; color:var(--text-muted)"></span>
                         </div>
                         <div class="key-box">
-                            <div class="key-text" id="medoc-key-display">DOC-0000-0000-0000-0000</div>
+                            <div class="key-text" id="medoc-key-display" style="font-size:0.9rem; word-break:break-all;">DPM2...</div>
                         </div>
                         <div class="actions-grid">
                             <button class="act-btn btn-copy" onclick="copyResultKey('medoc-key-display')">📋 Copier la Clé</button>
@@ -1373,11 +1431,11 @@
 
                     <div class="result-container" id="result-finpocket">
                         <div class="result-header">
-                            <span class="result-badge">✓ Format FIN-XXXX-XXXX-XXXX-XXXX</span>
+                            <span class="result-badge">✓ Signature Base64 + MD5 FinPocket</span>
                             <span id="fin-res-date" style="font-size:0.8rem; color:var(--text-muted)"></span>
                         </div>
                         <div class="key-box">
-                            <div class="key-text" id="fin-key-display">FIN-0000-0000-0000-0000</div>
+                            <div class="key-text" id="fin-key-display">XXXX-XXXXXXXX</div>
                         </div>
                         <div class="actions-grid">
                             <button class="act-btn btn-copy" onclick="copyResultKey('fin-key-display')">📋 Copier la Clé</button>
@@ -1445,6 +1503,71 @@
                 </div>
             </section>
 
+            <!-- ONGLET : LABOPOCKET PRO -->
+            <section class="app-panel" id="panel-labopocket">
+                <div class="card-main">
+                    <div class="panel-header">
+                        <div class="panel-title-group">
+                            <h2>🧪 LaboPocket Pro <span class="app-tag">Laboratoires & Délégués Médicaux</span></h2>
+                            <p>Licence cryptographique SHA-256 pour laboratoires pharmaceutiques et délégués médicaux</p>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label>Nom du Laboratoire *</label>
+                            <input type="text" id="labo_nom" class="form-control" placeholder="Ex: Teriak / Saiph / Adwya">
+                        </div>
+                        <div class="form-group">
+                            <label>Nom complet du Délégué Médical *</label>
+                            <input type="text" id="labo_delegue" class="form-control" placeholder="Ex: Ahmed Ben Salem">
+                        </div>
+                    </div>
+
+                    <div class="form-grid-3">
+                        <div class="form-group">
+                            <label>Téléphone (Optionnel)</label>
+                            <input type="text" id="labo_tel" class="form-control" placeholder="Ex: +216 98 123 456">
+                        </div>
+                        <div class="form-group">
+                            <label>Durée de Validité</label>
+                            <div class="duration-selector">
+                                <button type="button" class="pill-choice selected" data-val="365" onclick="selectDuration(this, 'labo')">1 An (365j)</button>
+                                <button type="button" class="pill-choice" data-val="730" onclick="selectDuration(this, 'labo')">2 Ans</button>
+                                <button type="button" class="pill-choice" data-val="lifetime" onclick="selectDuration(this, 'labo')">À Vie</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Postes Autorisés</label>
+                            <div class="devices-selector">
+                                <button type="button" class="pill-choice selected" data-val="1" onclick="selectDevices(this, 'labo')">1 Poste</button>
+                                <button type="button" class="pill-choice" data-val="3" onclick="selectDevices(this, 'labo')">3 Postes</button>
+                                <button type="button" class="pill-choice" data-val="5" onclick="selectDevices(this, 'labo')">5 Postes</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="btn-generate" onclick="generateLaboPocketKey()">
+                        <span>⚡</span> Générer la Clé LaboPocket Pro
+                    </button>
+
+                    <div class="result-container" id="result-labopocket">
+                        <div class="result-header">
+                            <span class="result-badge">✓ Format LBP-XXXX-XXXX-XXXX-XXXX</span>
+                            <span id="labo-res-date" style="font-size:0.8rem; color:var(--text-muted)"></span>
+                        </div>
+                        <div class="key-box">
+                            <div class="key-text" id="labo-key-display">LBP-0000-0000-0000-0000</div>
+                        </div>
+                        <div class="actions-grid">
+                            <button class="act-btn btn-copy" onclick="copyResultKey('labo-key-display')">📋 Copier la Clé</button>
+                            <button class="act-btn btn-whatsapp" onclick="shareWhatsApp('LaboPocket Pro', 'labo-key-display', 'labo_delegue')">💬 WhatsApp</button>
+                            <button class="act-btn btn-email" onclick="shareEmail('LaboPocket Pro', 'labo-key-display', 'labo_delegue')">✉️ Email</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <!-- ONGLET 7 : REGISTRE & HISTORIQUE UNIFIÉ -->
             <section class="app-panel" id="panel-registry">
                 <div class="card-main">
@@ -1470,6 +1593,7 @@
                                 <option value="DocPocket Pro">DocPocket Pro</option>
                                 <option value="FinPocket">FinPocket</option>
                                 <option value="GlycoPocket">GlycoPocket</option>
+                                <option value="LaboPocket Pro">LaboPocket Pro</option>
                             </select>
                             <select id="registryStatusFilter" class="filter-select" onchange="renderRegistryTable()">
                                 <option value="all">Tous les statuts</option>
@@ -1699,8 +1823,9 @@
         const SALT_SMS = atob('TUVEV0lOX1NFQ18yMDI2');
         const SALT_MAIL = 'MAILPOCKET_PRO_MED_SECURE_SALT_2026';
         const SALT_COMPTA = 'COMPTA_SEC_2026';
-        const SALT_FINPOCKET = 'FINPOCKET_PRO_SECURE_SALT_2026';
+        const SALT_FINPOCKET = '_FINPOCKET_SECRET';
         const SALT_GLYCOPOCKET = 'GLYCOPOCKET_DIAB_SECURE_SALT_2026';
+        const SALT_LABOPOCKET = 'LABOPOCKET_PRO_TUNISIE_2026_SECURE_SALT';
 
         let currentEnteredPin = '';
         let inactivityTimer = null;
@@ -1959,6 +2084,9 @@
         let finSelectedDuration = '365';
         let finSelectedDevices = 1;
         let glycoSelectedDuration = '365';
+        let laboSelectedDuration = '365';
+        let laboSelectedDevices = 1;
+        let medocVersion = 'v2';
 
         function selectDuration(btn, app) {
             btn.parentElement.querySelectorAll('.pill-choice').forEach(b => b.classList.remove('selected'));
@@ -1966,6 +2094,7 @@
             if (app === 'cab') cabSelectedDuration = btn.dataset.val;
             else if (app === 'fin') finSelectedDuration = btn.dataset.val;
             else if (app === 'glyco') glycoSelectedDuration = btn.dataset.val;
+            else if (app === 'labo') laboSelectedDuration = btn.dataset.val;
             else cabSelectedDuration = btn.dataset.val;
         }
 
@@ -1974,6 +2103,7 @@
             btn.classList.add('selected');
             if (app === 'cab') cabSelectedDevices = parseInt(btn.dataset.val, 10) || 3;
             else if (app === 'fin') finSelectedDevices = parseInt(btn.dataset.val, 10) || 1;
+            else if (app === 'labo') laboSelectedDevices = parseInt(btn.dataset.val, 10) || 1;
             else cabSelectedDevices = parseInt(btn.dataset.val, 10) || 3;
         }
 
@@ -2040,8 +2170,72 @@
         }
 
         // ==============================================================
-        // 2. GÉNÉRATION DOCPOCKET MEDOC
+        // 2. GÉNÉRATION DOCPOCKET MEDOC (V2 SIGNÉE Ed25519 DPM2 + V1)
         // ==============================================================
+        function selectMedocVersion(btn) {
+            btn.parentElement.querySelectorAll('.pill-choice').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            medocVersion = btn.dataset.val || 'v2';
+            const isV2 = medocVersion === 'v2';
+            document.getElementById('medoc-v2-pem-block').style.display = isV2 ? 'block' : 'none';
+            document.getElementById('medoc-v2-options').style.display = isV2 ? 'block' : 'none';
+        }
+
+        function setMedocExpiryYears(years) {
+            const el = document.getElementById('medoc_expiry');
+            if (!el) return;
+            const d = new Date();
+            d.setUTCFullYear(d.getUTCFullYear() + years);
+            el.value = d.toISOString().slice(0, 10);
+        }
+
+        function toggleMedocCabinetMode() {
+            const mode = document.getElementById('medoc_cabinet_mode').value;
+            document.getElementById('medoc_existing_cabinet_box').style.display = mode === 'existing' ? 'block' : 'none';
+            updateMedocCabinetPreview();
+        }
+
+        async function deriveMedocCabinetV2FromOrder(ordre) {
+            const hex = (await sha256Hex('docpocket:doctor-order:v2:' + ordre)).toLowerCase();
+            return 'CAB-V2-' + hex.slice(0, 24);
+        }
+
+        async function updateMedocCabinetPreview() {
+            const modeEl = document.getElementById('medoc_cabinet_mode');
+            const previewEl = document.getElementById('medoc_cabinet_preview');
+            if (!modeEl || !previewEl) return;
+            const mode = modeEl.value;
+            const ordre = (document.getElementById('medoc_ordre').value || '').trim().toUpperCase().replace(/\s+/g, ' ');
+            if (mode === 'new') {
+                if (ordre) {
+                    const id = await deriveMedocCabinetV2FromOrder(ordre);
+                    previewEl.innerText = 'Cabinet ID attribué : ' + id;
+                } else {
+                    previewEl.innerText = 'Cabinet ID attribué automatiquement dès la saisie du N° d’Ordre.';
+                }
+            } else if (mode === 'isolated') {
+                previewEl.innerText = 'Un identifiant CAB-V2-<unique> aléatoire sera généré lors de la signature.';
+            } else {
+                previewEl.innerText = '';
+            }
+        }
+
+        async function fillMedocLegacyCabinetId() {
+            const nom = (document.getElementById('medoc_nom').value || '').trim().toUpperCase().replace(/\s+/g, ' ');
+            const ordre = (document.getElementById('medoc_ordre').value || '').trim();
+            if (!nom || !ordre) {
+                showToast('Saisissez le Nom et le N° d\'Ordre pour calculer l\'ancien ID.', '⚠️');
+                return;
+            }
+            const hex = await sha256Hex(`${ordre}|${nom}|${SALT_MEDOC}`);
+            document.getElementById('medoc_existing_cabinet').value = `CAB-${ordre.padStart(5, '0')}-${hex.slice(0, 6)}`;
+        }
+
+        function base64UrlEncodeBytes(bytes) {
+            return btoa(Array.from(bytes, b => String.fromCharCode(b)).join(''))
+                .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
         async function generateMedocKey() {
             const nom = document.getElementById('medoc_nom').value.trim();
             const prenom = document.getElementById('medoc_prenom').value.trim();
@@ -2054,31 +2248,111 @@
 
             const cleanNom = nom.toUpperCase().replace(/\s+/g, ' ');
             const cleanPrenom = prenom.toUpperCase().replace(/\s+/g, ' ');
-            const cleanOrder = ordre;
+            const cleanOrder = ordre.toUpperCase().replace(/\s+/g, ' ');
 
-            const raw = `${cleanNom}|${cleanPrenom}|${cleanOrder}|${SALT_MEDOC}`;
-            const digest = await sha256Hex(raw);
+            if (medocVersion === 'v1') {
+                const raw = `${cleanNom}|${cleanPrenom}|${ordre}|${SALT_MEDOC}`;
+                const digest = await sha256Hex(raw);
+                const fullKey = `DOC-${digest.substring(0, 4)}-${digest.substring(4, 8)}-${digest.substring(8, 12)}-${digest.substring(12, 16)}`;
 
-            const b1 = digest.substring(0, 4);
-            const b2 = digest.substring(4, 8);
-            const b3 = digest.substring(8, 12);
-            const b4 = digest.substring(12, 16);
+                document.getElementById('medoc-format-badge').innerText = '✓ Format Classique V1 (DOC-XXXX)';
+                document.getElementById('medoc-res-meta').innerText = 'Validité par défaut : 1 An';
+                document.getElementById('medoc-key-display').innerText = fullKey;
+                document.getElementById('result-medoc').style.display = 'block';
 
-            const fullKey = `DOC-${b1}-${b2}-${b3}-${b4}`;
+                saveLicenseRecord({
+                    app: 'DocPocket Medoc',
+                    doctorName: `${cleanNom} ${cleanPrenom}`,
+                    orderNumber: ordre,
+                    key: fullKey,
+                    expiryDate: calculateExpiryDateStr('365'),
+                    status: 'active',
+                    notes: 'Licence V1 classique'
+                });
+                showToast('Clé DocPocket Medoc V1 générée !', '✅');
+                return;
+            }
 
-            document.getElementById('medoc-key-display').innerText = fullKey;
-            document.getElementById('result-medoc').style.display = 'block';
+            // Mode V2 : Signature Ed25519 (DPM2)
+            if (!cleanOrder) {
+                showToast('Le Numéro d\'Ordre est obligatoire pour une licence V2.', '⚠️');
+                return;
+            }
 
-            saveLicenseRecord({
-                app: 'DocPocket Medoc',
-                doctorName: `${cleanNom} ${cleanPrenom}`,
-                orderNumber: cleanOrder,
-                key: fullKey,
-                expiryDate: calculateExpiryDateStr('365'),
-                status: 'active'
-            });
+            const pemFileInput = document.getElementById('medoc_pem_file');
+            if (!pemFileInput || !pemFileInput.files || !pemFileInput.files[0]) {
+                showToast('Sélectionnez votre fichier clé privée issuer-ed25519.pem.', '⚠️');
+                return;
+            }
 
-            showToast('Clé DocPocket Medoc générée !', '✅');
+            const expiry = document.getElementById('medoc_expiry').value;
+            const expiresMs = Date.parse(expiry + 'T23:59:59Z');
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(expiry) || !Number.isFinite(expiresMs) || expiresMs <= Date.now()) {
+                showToast('Choisissez une date d\'expiration valide et future.', '⚠️');
+                return;
+            }
+
+            const cabMode = document.getElementById('medoc_cabinet_mode').value;
+            let cabinetId = '';
+            if (cabMode === 'existing') {
+                cabinetId = document.getElementById('medoc_existing_cabinet').value.trim();
+            } else if (cabMode === 'isolated') {
+                cabinetId = 'CAB-V2-' + crypto.randomUUID().replace(/-/g, '').slice(0, 24);
+            } else {
+                cabinetId = await deriveMedocCabinetV2FromOrder(cleanOrder);
+            }
+
+            if (!/^CAB-[A-Za-z0-9_-]+$/.test(cabinetId)) {
+                showToast('Identifiant cabinet invalide (doit commencer par CAB-).', '⚠️');
+                return;
+            }
+
+            try {
+                const pemText = await pemFileInput.files[0].text();
+                const match = pemText.trim().match(/^-----BEGIN PRIVATE KEY-----\s+([A-Za-z0-9+/=\s]+)-----END PRIVATE KEY-----$/);
+                if (!match) {
+                    showToast('Fichier PEM invalide (format PKCS#8 attendu).', '❌');
+                    return;
+                }
+
+                const der = Uint8Array.from(atob(match[1].replace(/\s+/g, '')), c => c.charCodeAt(0));
+                const signingKey = await crypto.subtle.importKey('pkcs8', der, 'Ed25519', false, ['sign']);
+                const syncMode = document.getElementById('medoc_sync_mode').value;
+                const encoder = new TextEncoder();
+
+                const claims = {
+                    nom: cleanNom,
+                    prenom: cleanPrenom,
+                    ordre: cleanOrder,
+                    cabinet_id: cabinetId,
+                    sync_mode: syncMode,
+                    exp: Math.floor(expiresMs / 1000),
+                    jti: crypto.randomUUID()
+                };
+
+                const message = 'DPM2.' + base64UrlEncodeBytes(encoder.encode(JSON.stringify(claims)));
+                const sigBuf = await crypto.subtle.sign('Ed25519', signingKey, encoder.encode(message));
+                const fullKey = message + '.' + base64UrlEncodeBytes(new Uint8Array(sigBuf));
+
+                document.getElementById('medoc-format-badge').innerText = '✓ Licence Signée Ed25519 (DPM2)';
+                document.getElementById('medoc-res-meta').innerText = `${cabinetId} • Mode: ${syncMode} • Exp: ${expiry}`;
+                document.getElementById('medoc-key-display').innerText = fullKey;
+                document.getElementById('result-medoc').style.display = 'block';
+
+                saveLicenseRecord({
+                    app: 'DocPocket Medoc',
+                    doctorName: `${cleanNom} ${cleanPrenom}`,
+                    orderNumber: cleanOrder,
+                    key: fullKey,
+                    expiryDate: expiry,
+                    status: 'active',
+                    notes: `Cabinet: ${cabinetId} | Sync: ${syncMode}`
+                });
+
+                showToast('Licence DocPocket Medoc V2 (DPM2) signée avec succès !', '✅');
+            } catch (err) {
+                showToast('Erreur signature Ed25519 : ' + (err.message || err), '❌');
+            }
         }
 
         // ==============================================================
@@ -2219,9 +2493,9 @@
         }
 
         // ==============================================================
-        // 7. GÉNÉRATION FINPOCKET
+        // 7. GÉNÉRATION FINPOCKET (CONFORME AU CODE SOURCE auth.js)
         // ==============================================================
-        async function generateFinPocketKey() {
+        function generateFinPocketKey() {
             const nom = document.getElementById('fin_nom').value.trim();
             const ordre = document.getElementById('fin_ordre').value.trim();
 
@@ -2231,34 +2505,31 @@
                 return;
             }
 
-            const cleanNom = sanitizeAlpha(nom);
-            const cleanOrdre = sanitizeAlpha(ordre);
-            const raw = `${cleanNom}|${cleanOrdre}|${finSelectedDevices}|${finSelectedDuration}|${SALT_FINPOCKET}`;
-            const digest = await sha256Hex(raw);
+            try {
+                const encoded = btoa(unescape(encodeURIComponent(nom)));
+                const signature = md5(nom.toUpperCase() + SALT_FINPOCKET).substring(0, 8).toUpperCase();
+                const fullKey = `${encoded}-${signature}`;
 
-            const b1 = digest.substring(0, 4);
-            const b2 = digest.substring(4, 8);
-            const b3 = digest.substring(8, 12);
-            const b4 = digest.substring(12, 16);
-            const fullKey = `FIN-${b1}-${b2}-${b3}-${b4}`;
+                const expiryStr = calculateExpiryDateStr(finSelectedDuration);
+                document.getElementById('fin-key-display').innerText = fullKey;
+                document.getElementById('fin-res-date').innerText = finSelectedDuration === 'lifetime' ? 'Validité : Illimitée (À Vie)' : `Échéance : ${expiryStr}`;
+                document.getElementById('result-finpocket').style.display = 'block';
 
-            const expiryStr = calculateExpiryDateStr(finSelectedDuration);
-            document.getElementById('fin-key-display').innerText = fullKey;
-            document.getElementById('fin-res-date').innerText = finSelectedDuration === 'lifetime' ? 'Validité : Illimitée (À Vie)' : `Échéance : ${expiryStr}`;
-            document.getElementById('result-finpocket').style.display = 'block';
+                saveLicenseRecord({
+                    app: 'FinPocket',
+                    doctorName: nom,
+                    orderNumber: ordre,
+                    key: fullKey,
+                    maxDevices: finSelectedDevices,
+                    duration: finSelectedDuration,
+                    expiryDate: expiryStr,
+                    status: 'active'
+                });
 
-            saveLicenseRecord({
-                app: 'FinPocket',
-                doctorName: nom,
-                orderNumber: ordre,
-                key: fullKey,
-                maxDevices: finSelectedDevices,
-                duration: finSelectedDuration,
-                expiryDate: expiryStr,
-                status: 'active'
-            });
-
-            showToast('Clé FinPocket générée avec succès !', '✅');
+                showToast('Clé FinPocket générée avec succès !', '✅');
+            } catch (err) {
+                showToast('Erreur encodage FinPocket : ' + err.message, '❌');
+            }
         }
 
         // ==============================================================
@@ -2303,6 +2574,56 @@
             });
 
             showToast('Clé GlycoPocket générée avec succès !', '✅');
+        }
+
+        // ==============================================================
+        // 9. GÉNÉRATION LABOPOCKET PRO (CONFORME À license.js)
+        // ==============================================================
+        function normalizeTextLabo(value) {
+            return String(value || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[\u2018\u2019`]/g, "'")
+                .replace(/[\u2010-\u2015\u2212]/g, '-')
+                .replace(/[.,;:]+/g, ' ')
+                .trim()
+                .toUpperCase()
+                .replace(/\s+/g, ' ');
+        }
+
+        async function generateLaboPocketKey() {
+            const labNom = document.getElementById('labo_nom').value.trim().replace(/\s+/g, ' ');
+            const delegue = document.getElementById('labo_delegue').value.trim().replace(/\s+/g, ' ');
+            const tel = document.getElementById('labo_tel').value.trim();
+
+            if (!labNom || !delegue) {
+                showToast('Veuillez saisir le nom du laboratoire et celui du délégué médical.', '⚠️');
+                return;
+            }
+
+            const cleanLab = normalizeTextLabo(labNom);
+            const cleanDelegate = normalizeTextLabo(delegue);
+            const raw = `${cleanLab}|${cleanDelegate}|${SALT_LABOPOCKET}`;
+            const digest = await sha256Hex(raw);
+            const fullKey = `LBP-${digest.slice(0, 4)}-${digest.slice(4, 8)}-${digest.slice(8, 12)}-${digest.slice(12, 16)}`;
+
+            const expiryStr = calculateExpiryDateStr(laboSelectedDuration);
+            document.getElementById('labo-key-display').innerText = fullKey;
+            document.getElementById('labo-res-date').innerText = laboSelectedDuration === 'lifetime' ? 'Validité : Illimitée (À Vie)' : `Échéance : ${expiryStr}`;
+            document.getElementById('result-labopocket').style.display = 'block';
+
+            saveLicenseRecord({
+                app: 'LaboPocket Pro',
+                doctorName: `${labNom} — ${delegue}`,
+                phone: tel,
+                key: fullKey,
+                maxDevices: laboSelectedDevices,
+                duration: laboSelectedDuration,
+                expiryDate: expiryStr,
+                status: 'active'
+            });
+
+            showToast('Clé LaboPocket Pro générée avec succès !', '✅');
         }
 
         // ==============================================================
@@ -3207,6 +3528,8 @@
         // INITIALISATION AU DÉMARRAGE
         // ==============================================================
         function initApp() {
+            setMedocExpiryYears(1);
+            updateMedocCabinetPreview();
             renderRegistryTable();
             updateRegistryCountBadge();
             syncFirebaseLicenses(false);

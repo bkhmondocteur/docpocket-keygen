@@ -1,5 +1,5 @@
 // Service Worker - DocPocket Keygen PWA
-const CACHE_NAME = 'docpocket-keygen-v2';
+const CACHE_NAME = 'docpocket-keygen-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
