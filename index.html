@@ -1189,6 +1189,16 @@
                         </div>
 
                         <div class="form-group">
+                            <label>Postes / Appareils Autorisés</label>
+                            <div class="devices-selector">
+                                <button type="button" class="pill-choice" data-val="1" onclick="selectDevices(this, 'medoc')">1 Appareil</button>
+                                <button type="button" class="pill-choice selected" data-val="3" onclick="selectDevices(this, 'medoc')">3 Appareils</button>
+                                <button type="button" class="pill-choice" data-val="5" onclick="selectDevices(this, 'medoc')">5 Appareils</button>
+                                <button type="button" class="pill-choice" data-val="10" onclick="selectDevices(this, 'medoc')">10 Appareils</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
                             <label>Attribution du Cabinet</label>
                             <select id="medoc_cabinet_mode" class="form-control" onchange="toggleMedocCabinetMode()">
                                 <option value="new" selected>Nouveau cabinet médecin (ID déterministe par N° d'Ordre : CAB-V2-…)</option>
@@ -1243,6 +1253,25 @@
                         <input type="text" id="sms_nom" class="form-control" placeholder="Ex: Dr. Ben Khalifa Mohamed">
                     </div>
 
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label>Durée de Validité</label>
+                            <div class="duration-selector">
+                                <button type="button" class="pill-choice selected" data-val="365" onclick="selectDuration(this, 'sms')">1 An (365j)</button>
+                                <button type="button" class="pill-choice" data-val="730" onclick="selectDuration(this, 'sms')">2 Ans</button>
+                                <button type="button" class="pill-choice" data-val="lifetime" onclick="selectDuration(this, 'sms')">À Vie</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Appareils Autorisés</label>
+                            <div class="devices-selector">
+                                <button type="button" class="pill-choice selected" data-val="1" onclick="selectDevices(this, 'sms')">1 Appareil</button>
+                                <button type="button" class="pill-choice" data-val="3" onclick="selectDevices(this, 'sms')">3 Appareils</button>
+                                <button type="button" class="pill-choice" data-val="5" onclick="selectDevices(this, 'sms')">5 Appareils</button>
+                            </div>
+                        </div>
+                    </div>
+
                     <button class="btn-generate" onclick="generateSmsKey()">
                         <span>⚡</span> Générer la Clé DocPocket SMS RDV
                     </button>
@@ -1295,6 +1324,25 @@
                         </div>
                     </div>
 
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label>Durée de Validité</label>
+                            <div class="duration-selector">
+                                <button type="button" class="pill-choice selected" data-val="365" onclick="selectDuration(this, 'mail')">1 An (365j)</button>
+                                <button type="button" class="pill-choice" data-val="730" onclick="selectDuration(this, 'mail')">2 Ans</button>
+                                <button type="button" class="pill-choice" data-val="lifetime" onclick="selectDuration(this, 'mail')">À Vie</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Appareils Autorisés</label>
+                            <div class="devices-selector">
+                                <button type="button" class="pill-choice selected" data-val="1" onclick="selectDevices(this, 'mail')">1 Appareil</button>
+                                <button type="button" class="pill-choice" data-val="3" onclick="selectDevices(this, 'mail')">3 Appareils</button>
+                                <button type="button" class="pill-choice" data-val="5" onclick="selectDevices(this, 'mail')">5 Appareils</button>
+                            </div>
+                        </div>
+                    </div>
+
                     <button class="btn-generate" onclick="generateMailPocketKey()">
                         <span>⚡</span> Générer la Clé MailPocket Pro
                     </button>
@@ -1330,6 +1378,25 @@
                         <input type="text" id="compta_nom" class="form-control" placeholder="Ex: Cabinet Ben Khelil & Associés">
                     </div>
 
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label>Durée de Validité</label>
+                            <div class="duration-selector">
+                                <button type="button" class="pill-choice selected" data-val="365" onclick="selectDuration(this, 'compta')">1 An (365j)</button>
+                                <button type="button" class="pill-choice" data-val="730" onclick="selectDuration(this, 'compta')">2 Ans</button>
+                                <button type="button" class="pill-choice" data-val="lifetime" onclick="selectDuration(this, 'compta')">À Vie</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Appareils Autorisés</label>
+                            <div class="devices-selector">
+                                <button type="button" class="pill-choice selected" data-val="1" onclick="selectDevices(this, 'compta')">1 Appareil</button>
+                                <button type="button" class="pill-choice" data-val="3" onclick="selectDevices(this, 'compta')">3 Appareils</button>
+                                <button type="button" class="pill-choice" data-val="5" onclick="selectDevices(this, 'compta')">5 Appareils</button>
+                            </div>
+                        </div>
+                    </div>
+
                     <button class="btn-generate" onclick="generateComptaKey()">
                         <span>⚡</span> Générer la Clé ComptaPocket SMS
                     </button>
@@ -1363,6 +1430,25 @@
                     <div class="form-group">
                         <label>Nom du Médecin *</label>
                         <input type="text" id="pro_nom" class="form-control" placeholder="Ex: Dr. Ben Khaled">
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label>Durée de Validité</label>
+                            <div class="duration-selector">
+                                <button type="button" class="pill-choice selected" data-val="365" onclick="selectDuration(this, 'pro')">1 An (365j)</button>
+                                <button type="button" class="pill-choice" data-val="730" onclick="selectDuration(this, 'pro')">2 Ans</button>
+                                <button type="button" class="pill-choice" data-val="lifetime" onclick="selectDuration(this, 'pro')">À Vie</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Appareils Autorisés</label>
+                            <div class="devices-selector">
+                                <button type="button" class="pill-choice selected" data-val="1" onclick="selectDevices(this, 'pro')">1 Appareil</button>
+                                <button type="button" class="pill-choice" data-val="3" onclick="selectDevices(this, 'pro')">3 Appareils</button>
+                                <button type="button" class="pill-choice" data-val="5" onclick="selectDevices(this, 'pro')">5 Appareils</button>
+                            </div>
+                        </div>
                     </div>
 
                     <button class="btn-generate" onclick="generateProKey()">
@@ -1467,7 +1553,7 @@
                         </div>
                     </div>
 
-                    <div class="form-grid-2">
+                    <div class="form-grid-3">
                         <div class="form-group">
                             <label>Spécialité / Titre</label>
                             <input type="text" id="glyco_spec" class="form-control" placeholder="Ex: Diabétologie / Endocrinologie">
@@ -1477,7 +1563,15 @@
                             <div class="duration-selector">
                                 <button type="button" class="pill-choice selected" data-val="365" onclick="selectDuration(this, 'glyco')">1 An (365j)</button>
                                 <button type="button" class="pill-choice" data-val="730" onclick="selectDuration(this, 'glyco')">2 Ans</button>
-                                <button type="button" class="pill-choice" data-val="lifetime" onclick="selectDuration(this, 'glyco')">À Vie (Illimité)</button>
+                                <button type="button" class="pill-choice" data-val="lifetime" onclick="selectDuration(this, 'glyco')">À Vie</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Appareils Autorisés</label>
+                            <div class="devices-selector">
+                                <button type="button" class="pill-choice selected" data-val="1" onclick="selectDevices(this, 'glyco')">1 Appareil</button>
+                                <button type="button" class="pill-choice" data-val="3" onclick="selectDevices(this, 'glyco')">3 Appareils</button>
+                                <button type="button" class="pill-choice" data-val="5" onclick="selectDevices(this, 'glyco')">5 Appareils</button>
                             </div>
                         </div>
                     </div>
@@ -1602,6 +1696,8 @@
                                 <option value="expired">⏳ Expirées uniquement</option>
                             </select>
                             <button class="btn-table-action" onclick="syncFirebaseLicenses(true)" title="Actualiser et synchroniser en direct depuis Firebase">🔄 Sync Firebase</button>
+                            <button class="btn-table-action" id="liveSyncToggleBtn" onclick="toggleLiveSync()" title="Activer/Désactiver le suivi en direct toutes les 15s" style="color:#4ade80; border-color:rgba(34,197,94,0.35);">🟢 En direct</button>
+                            <button class="btn-table-action" onclick="pushAllLocalToFirebase()" title="Envoyer toutes les licences locales vers Firebase" style="color:#38bdf8;">☁️ Tout Pousser</button>
                         </div>
                     </div>
 
@@ -1947,6 +2043,7 @@
 
             if (panelId === 'registry') {
                 renderRegistryTable();
+                syncFirebaseLicenses(false);
             }
         }
 
@@ -2081,9 +2178,19 @@
         // ==============================================================
         let cabSelectedDuration = '365';
         let cabSelectedDevices = 3;
+        let medocSelectedDevices = 3;
+        let smsSelectedDuration = '365';
+        let smsSelectedDevices = 1;
+        let mailSelectedDuration = '365';
+        let mailSelectedDevices = 1;
+        let comptaSelectedDuration = '365';
+        let comptaSelectedDevices = 1;
+        let proSelectedDuration = '365';
+        let proSelectedDevices = 1;
         let finSelectedDuration = '365';
         let finSelectedDevices = 1;
         let glycoSelectedDuration = '365';
+        let glycoSelectedDevices = 1;
         let laboSelectedDuration = '365';
         let laboSelectedDevices = 1;
         let medocVersion = 'v2';
@@ -2092,6 +2199,10 @@
             btn.parentElement.querySelectorAll('.pill-choice').forEach(b => b.classList.remove('selected'));
             btn.classList.add('selected');
             if (app === 'cab') cabSelectedDuration = btn.dataset.val;
+            else if (app === 'sms') smsSelectedDuration = btn.dataset.val;
+            else if (app === 'mail') mailSelectedDuration = btn.dataset.val;
+            else if (app === 'compta') comptaSelectedDuration = btn.dataset.val;
+            else if (app === 'pro') proSelectedDuration = btn.dataset.val;
             else if (app === 'fin') finSelectedDuration = btn.dataset.val;
             else if (app === 'glyco') glycoSelectedDuration = btn.dataset.val;
             else if (app === 'labo') laboSelectedDuration = btn.dataset.val;
@@ -2101,10 +2212,17 @@
         function selectDevices(btn, app) {
             btn.parentElement.querySelectorAll('.pill-choice').forEach(b => b.classList.remove('selected'));
             btn.classList.add('selected');
-            if (app === 'cab') cabSelectedDevices = parseInt(btn.dataset.val, 10) || 3;
-            else if (app === 'fin') finSelectedDevices = parseInt(btn.dataset.val, 10) || 1;
-            else if (app === 'labo') laboSelectedDevices = parseInt(btn.dataset.val, 10) || 1;
-            else cabSelectedDevices = parseInt(btn.dataset.val, 10) || 3;
+            const val = parseInt(btn.dataset.val, 10) || 1;
+            if (app === 'cab') cabSelectedDevices = val || 3;
+            else if (app === 'medoc') medocSelectedDevices = val || 3;
+            else if (app === 'sms') smsSelectedDevices = val;
+            else if (app === 'mail') mailSelectedDevices = val;
+            else if (app === 'compta') comptaSelectedDevices = val;
+            else if (app === 'pro') proSelectedDevices = val;
+            else if (app === 'fin') finSelectedDevices = val;
+            else if (app === 'glyco') glycoSelectedDevices = val;
+            else if (app === 'labo') laboSelectedDevices = val;
+            else cabSelectedDevices = val || 3;
         }
 
         function calculateExpiryDateStr(duration) {
@@ -2265,6 +2383,7 @@
                     doctorName: `${cleanNom} ${cleanPrenom}`,
                     orderNumber: ordre,
                     key: fullKey,
+                    maxDevices: medocSelectedDevices,
                     expiryDate: calculateExpiryDateStr('365'),
                     status: 'active',
                     notes: 'Licence V1 classique'
@@ -2344,6 +2463,7 @@
                     doctorName: `${cleanNom} ${cleanPrenom}`,
                     orderNumber: cleanOrder,
                     key: fullKey,
+                    maxDevices: medocSelectedDevices,
                     expiryDate: expiry,
                     status: 'active',
                     notes: `Cabinet: ${cabinetId} | Sync: ${syncMode}`
@@ -2378,7 +2498,9 @@
                 app: 'DocPocket SMS RDV',
                 doctorName: cleanName,
                 key: fullKey,
-                expiryDate: calculateExpiryDateStr('365'),
+                maxDevices: smsSelectedDevices,
+                duration: smsSelectedDuration,
+                expiryDate: calculateExpiryDateStr(smsSelectedDuration),
                 status: 'active'
             });
 
@@ -2424,7 +2546,9 @@
                 orderNumber: ordre,
                 city: loc,
                 key: fullKey,
-                expiryDate: calculateExpiryDateStr('365'),
+                maxDevices: mailSelectedDevices,
+                duration: mailSelectedDuration,
+                expiryDate: calculateExpiryDateStr(mailSelectedDuration),
                 status: 'active'
             });
 
@@ -2454,7 +2578,9 @@
                 app: 'ComptaPocket SMS',
                 doctorName: cleanName,
                 key: fullKey,
-                expiryDate: calculateExpiryDateStr('365'),
+                maxDevices: comptaSelectedDevices,
+                duration: comptaSelectedDuration,
+                expiryDate: calculateExpiryDateStr(comptaSelectedDuration),
                 status: 'active'
             });
 
@@ -2482,7 +2608,9 @@
                     app: 'DocPocket Pro',
                     doctorName: nom,
                     key: fullKey,
-                    expiryDate: calculateExpiryDateStr('365'),
+                    maxDevices: proSelectedDevices,
+                    duration: proSelectedDuration,
+                    expiryDate: calculateExpiryDateStr(proSelectedDuration),
                     status: 'active'
                 });
 
@@ -2568,6 +2696,7 @@
                 orderNumber: ordre,
                 specialite: spec,
                 key: fullKey,
+                maxDevices: glycoSelectedDevices,
                 duration: glycoSelectedDuration,
                 expiryDate: expiryStr,
                 status: 'active'
@@ -3527,12 +3656,72 @@
         // ==============================================================
         // INITIALISATION AU DÉMARRAGE
         // ==============================================================
+        let liveSyncEnabled = true;
+        let liveSyncTimer = null;
+
+        function startLiveSyncInterval() {
+            clearInterval(liveSyncTimer);
+            liveSyncTimer = setInterval(() => {
+                if (liveSyncEnabled && document.getElementById('mainApp').style.display !== 'none') {
+                    syncFirebaseLicenses(false);
+                }
+            }, 15000);
+        }
+
+        function toggleLiveSync() {
+            liveSyncEnabled = !liveSyncEnabled;
+            const btn = document.getElementById('liveSyncToggleBtn');
+            if (btn) {
+                if (liveSyncEnabled) {
+                    btn.innerText = '🟢 En direct';
+                    btn.style.color = '#4ade80';
+                    btn.style.borderColor = 'rgba(34,197,94,0.35)';
+                    syncFirebaseLicenses(false);
+                    showToast('Suivi en direct Firebase activé (15s)', '🟢');
+                } else {
+                    btn.innerText = '⏸️ En pause';
+                    btn.style.color = '#94a3b8';
+                    btn.style.borderColor = 'var(--border)';
+                    showToast('Suivi en direct mis en pause', '⏸️');
+                }
+            }
+        }
+
+        async function pushAllLocalToFirebase() {
+            const list = getUnifiedRegistry();
+            if (list.length === 0) {
+                showToast('Aucune licence locale à envoyer.', 'ℹ️');
+                return;
+            }
+            showToast(`Envoi de ${list.length} licence(s) vers Firebase...`, '⏳');
+            let okCount = 0;
+            for (const item of list) {
+                const ok = await pushLicenseToFirebase(item);
+                if (ok) {
+                    item.syncedWithFirebase = true;
+                    okCount++;
+                }
+            }
+            saveRegistry(list);
+            renderRegistryTable();
+            if (okCount === list.length) {
+                updateFirebasePillStatus('connected');
+                showToast(`${okCount} licence(s) enregistrée(s) sur Firebase ! ☁️`, '✅');
+            } else if (okCount > 0) {
+                showToast(`${okCount}/${list.length} licence(s) synchronisée(s) sur Firebase.`, '⚠️');
+            } else {
+                updateFirebasePillStatus('error');
+                showToast('Échec de l\'envoi Firebase (vérifiez les règles ou le secret dans ⚙️).', '❌');
+            }
+        }
+
         function initApp() {
             setMedocExpiryYears(1);
             updateMedocCabinetPreview();
             renderRegistryTable();
             updateRegistryCountBadge();
             syncFirebaseLicenses(false);
+            startLiveSyncInterval();
         }
 
         // Enregistrement du Service Worker PWA
