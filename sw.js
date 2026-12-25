@@ -1,5 +1,5 @@
 // Service Worker - DocPocket Keygen PWA
-const CACHE_NAME = 'docpocket-keygen-v5';
+const CACHE_NAME = 'docpocket-keygen-v6';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -37,7 +37,9 @@ self.addEventListener('fetch', (event) => {
     event.request.method !== 'GET' ||
     url.hostname.includes('firebaseio.com') ||
     url.hostname.includes('firebasedatabase.app') ||
-    url.hostname.includes('googleapis.com')
+    url.hostname.includes('googleapis.com') ||
+    url.pathname.endsWith('version.json') ||
+    url.pathname.endsWith('.apk')
   ) {
     return;
   }
