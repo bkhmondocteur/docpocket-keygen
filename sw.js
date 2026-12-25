@@ -1,5 +1,5 @@
 // Service Worker - DocPocket Keygen PWA
-const CACHE_NAME = 'docpocket-keygen-v1';
+const CACHE_NAME = 'docpocket-keygen-v2';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -32,7 +32,31 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Navigation ou assets : Stratégie Cache-First avec repli Réseau
+  const url = new URL(event.request.url);
+  if (
+    event.request.method !== 'GET' ||
+    url.hostname.includes('firebaseio.com') ||
+    url.hostname.includes('firebasedatabase.app') ||
+    url.hostname.includes('googleapis.com')
+  ) {
+    return;
+  }
+
+  // Stratégie Network-First pour la page principale (garantit les mises à jour) avec repli Cache
+  if (event.request.mode === 'navigate' || url.pathname.endsWith('index.html')) {
+    event.respondWith(
+      fetch(event.request).then((networkResponse) => {
+        if (networkResponse && networkResponse.ok) {
+          const clone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return networkResponse;
+      }).catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  // Assets statiques : Cache-First avec repli Réseau
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {

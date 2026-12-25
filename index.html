@@ -1488,7 +1488,7 @@
                                     <th>Application</th>
                                     <th>Bénéficiaire / Praticien</th>
                                     <th>Clé de Licence</th>
-                                    <th>Validité / Postes</th>
+                                    <th>Validité & Appareils</th>
                                     <th>Statut & Firebase</th>
                                     <th>Actions</th>
                                 </tr>
@@ -1616,23 +1616,38 @@
 
             <div class="form-grid-2">
                 <div class="form-group">
-                    <label>Postes Autorisés (Appareils)</label>
+                    <label>Appareils Autorisés (Max)</label>
                     <input type="number" id="edit_maxDevices" class="form-control" min="1" max="50" value="3">
                 </div>
                 <div class="form-group">
-                    <label>Statut de la Licence</label>
-                    <select id="edit_status" class="form-control">
-                        <option value="active">🟢 Active (Autorisée)</option>
-                        <option value="revoked">⛔ Révoquée (Bloquée à distance)</option>
-                        <option value="suspended">🟠 Suspendue (En attente)</option>
-                    </select>
+                    <label>Appareils Utilisés (Actifs)</label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <input type="number" id="edit_usedDevices" class="form-control" min="0" max="50" value="0" style="flex:1;">
+                        <button type="button" class="pill-choice" onclick="resetEditUsedDevices()" title="Réinitialiser les appareils utilisés à 0">🔄 Reset</button>
+                    </div>
                 </div>
+            </div>
+
+            <div id="edit_devicesListContainer" style="display:none; margin-bottom:14px; background:#060b17; border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px;">
+                <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:6px; font-weight:600;">📱 Appareils enregistrés sur Firebase :</div>
+                <div id="edit_devicesList" style="display:flex; flex-direction:column; gap:6px; max-height:110px; overflow-y:auto;"></div>
+            </div>
+
+            <div class="form-group">
+                <label>Statut de la Licence</label>
+                <select id="edit_status" class="form-control">
+                    <option value="active">🟢 Active (Autorisée)</option>
+                    <option value="revoked">⛔ Révoquée (Bloquée à distance)</option>
+                    <option value="suspended">🟠 Suspendue (En attente)</option>
+                </select>
             </div>
 
             <div class="form-group">
                 <label>Date d'Expiration (YYYY-MM-DD)</label>
-                <div style="display:flex; gap:8px; align-items:center;">
-                    <input type="date" id="edit_expiryDate" class="form-control" style="flex:1;">
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    <input type="date" id="edit_expiryDate" class="form-control" style="flex:1; min-width:140px;">
+                    <button type="button" class="pill-choice" onclick="extendEditExpiry(30)">+30 J</button>
+                    <button type="button" class="pill-choice" onclick="extendEditExpiry(180)">+6 Mois</button>
                     <button type="button" class="pill-choice" onclick="extendEditExpiry(365)">+1 An</button>
                     <button type="button" class="pill-choice" onclick="extendEditExpiry(730)">+2 Ans</button>
                     <button type="button" class="pill-choice" onclick="setEditExpiryLifetime()">À Vie</button>
@@ -1672,6 +1687,7 @@
         const STORAGE_REGISTRY_KEY = 'docpocket_unified_registry';
         const STORAGE_FB_URL_KEY = 'docpocket_keygen_firebase_url';
         const STORAGE_FB_AUTH_KEY = 'docpocket_keygen_firebase_auth';
+        const DEFAULT_FIREBASE_URL = 'https://docpocket-rdv-default-rtdb.europe-west1.firebasedatabase.app';
 
         // Sels cryptographiques officiels de chaque application
         const SALT_CABINET = 'DOCPOCKET_CABINET_PRO_SECURITY_SALT_2026';
@@ -2356,6 +2372,8 @@
                 email: record.email || '',
                 key: record.key,
                 maxDevices: record.maxDevices || 1,
+                usedDevices: typeof record.usedDevices === 'number' ? record.usedDevices : 0,
+                devices: record.devices && typeof record.devices === 'object' ? record.devices : {},
                 duration: record.duration || '365',
                 expiryDate: record.expiryDate || calculateExpiryDateStr('365'),
                 status: record.status || 'active',
@@ -2383,6 +2401,12 @@
                 saveRegistry(registry);
                 renderRegistryTable();
             }
+        }
+
+        function getEffectiveUsedDevices(item) {
+            const devCount = (item.devices && typeof item.devices === 'object') ? Object.keys(item.devices).length : 0;
+            const numUsed = parseInt(item.usedDevices, 10) || 0;
+            return Math.max(devCount, numUsed);
         }
 
         function renderRegistryTable() {
@@ -2431,6 +2455,13 @@
                     }
                 }
 
+                const startDateStr = item.createdAt ? String(item.createdAt).slice(0, 10) : '';
+                const endDateStr = item.expiryDate ? (item.expiryDate.startsWith('2099') ? 'À Vie' : item.expiryDate) : 'Non définie';
+                const maxDev = parseInt(item.maxDevices, 10) || 1;
+                const usedDev = getEffectiveUsedDevices(item);
+                const devPercent = Math.min(100, Math.round((usedDev / maxDev) * 100));
+                const devColor = usedDev >= maxDev ? '#f59e0b' : '#38bdf8';
+
                 return `
                     <tr>
                         <td>
@@ -2450,8 +2481,16 @@
                             </span>
                         </td>
                         <td>
-                            <div>${escapeHtml(item.expiryDate || 'Non définie')}</div>
-                            <div class="doc-sub-cell">${escapeHtml(remainingText)} • ${item.maxDevices || 1} poste(s)</div>
+                            <div style="font-size:0.82rem; font-weight:600;">
+                                ${startDateStr ? `<span style="color:var(--text-muted); font-weight:400;">Du ${escapeHtml(startDateStr)} au </span>` : ''}${escapeHtml(endDateStr)}
+                            </div>
+                            <div class="doc-sub-cell">${escapeHtml(remainingText)}</div>
+                            <div style="margin-top:4px; display:flex; align-items:center; gap:6px;">
+                                <span style="font-size:0.76rem; color:${devColor}; font-weight:700;">📱 ${usedDev} / ${maxDev} appareil(s)</span>
+                                <div style="flex:1; max-width:60px; height:5px; background:rgba(255,255,255,0.1); border-radius:3px; overflow:hidden;">
+                                    <div style="width:${devPercent}%; height:100%; background:${devColor};"></div>
+                                </div>
+                            </div>
                         </td>
                         <td>
                             <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
@@ -2543,6 +2582,8 @@
         // ==============================================================
         // MODIFICATION D'UNE LICENCE (MODAL & SYNCHRO FIREBASE)
         // ==============================================================
+        let editingDevicesMap = {};
+
         function openEditLicenseModal(id) {
             const list = getUnifiedRegistry();
             const item = list.find(x => x.id === id);
@@ -2557,9 +2598,13 @@
             document.getElementById('edit_city').value = item.city || '';
             document.getElementById('edit_phone').value = item.phone || '';
             document.getElementById('edit_maxDevices').value = item.maxDevices || 1;
+            document.getElementById('edit_usedDevices').value = getEffectiveUsedDevices(item);
             document.getElementById('edit_expiryDate').value = (item.expiryDate || '').slice(0, 10);
             document.getElementById('edit_status').value = item.status || 'active';
             document.getElementById('edit_notes').value = item.notes || '';
+
+            editingDevicesMap = (item.devices && typeof item.devices === 'object') ? { ...item.devices } : {};
+            renderEditDevicesList();
 
             const revokeBtn = document.getElementById('editRevokeBtn');
             if (item.status === 'revoked') {
@@ -2573,6 +2618,49 @@
             }
 
             document.getElementById('editLicenseModal').style.display = 'flex';
+        }
+
+        function renderEditDevicesList() {
+            const container = document.getElementById('edit_devicesListContainer');
+            const listEl = document.getElementById('edit_devicesList');
+            const keys = Object.keys(editingDevicesMap);
+            if (!container || !listEl) return;
+
+            if (keys.length === 0) {
+                container.style.display = 'none';
+                listEl.innerHTML = '';
+                return;
+            }
+
+            container.style.display = 'block';
+            listEl.innerHTML = keys.map(devKey => {
+                const d = editingDevicesMap[devKey] || {};
+                const label = d.deviceName || d.name || devKey;
+                const meta = [d.platform, d.lastSeen ? String(d.lastSeen).slice(0, 10) : ''].filter(Boolean).join(' • ');
+                return `
+                    <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.04); padding:5px 8px; border-radius:4px; font-size:0.78rem;">
+                        <div>
+                            <strong style="color:#e2e8f0;">${escapeHtml(label)}</strong>
+                            ${meta ? `<span style="color:var(--text-muted); margin-left:6px;">(${escapeHtml(meta)})</span>` : ''}
+                        </div>
+                        <button type="button" class="btn-table-action" onclick="removeDeviceFromEdit('${escapeHtml(devKey)}')" title="Retirer cet appareil" style="color:#f87171; padding:2px 6px;">✕</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function removeDeviceFromEdit(devKey) {
+            delete editingDevicesMap[devKey];
+            document.getElementById('edit_usedDevices').value = Object.keys(editingDevicesMap).length;
+            renderEditDevicesList();
+            showToast('Appareil retiré (cliquez Enregistrer pour appliquer)', '📱');
+        }
+
+        function resetEditUsedDevices() {
+            editingDevicesMap = {};
+            document.getElementById('edit_usedDevices').value = 0;
+            renderEditDevicesList();
+            showToast('Appareils utilisés réinitialisés à 0 (cliquez Enregistrer)', '🔄');
         }
 
         function closeEditLicenseModal() {
@@ -2611,6 +2699,8 @@
             item.city = document.getElementById('edit_city').value.trim();
             item.phone = document.getElementById('edit_phone').value.trim();
             item.maxDevices = parseInt(document.getElementById('edit_maxDevices').value, 10) || 1;
+            item.usedDevices = Math.max(0, parseInt(document.getElementById('edit_usedDevices').value, 10) || 0);
+            item.devices = { ...editingDevicesMap };
             item.expiryDate = document.getElementById('edit_expiryDate').value || calculateExpiryDateStr('365');
             item.status = document.getElementById('edit_status').value;
             item.notes = document.getElementById('edit_notes').value.trim();
@@ -2673,8 +2763,9 @@
         // SYNCHRONISATION FIREBASE REALTIME DATABASE (CRUD COMPLET)
         // ==============================================================
         function getFirebaseConfig() {
+            const savedUrl = localStorage.getItem(STORAGE_FB_URL_KEY);
             return {
-                url: localStorage.getItem(STORAGE_FB_URL_KEY) || '',
+                url: (savedUrl !== null && savedUrl !== '') ? savedUrl : DEFAULT_FIREBASE_URL,
                 auth: localStorage.getItem(STORAGE_FB_AUTH_KEY) || ''
             };
         }
@@ -2782,6 +2873,8 @@
                     city: item.city || '',
                     phone: item.phone || '',
                     maxDevices: item.maxDevices || 1,
+                    usedDevices: getEffectiveUsedDevices(item),
+                    devices: item.devices && typeof item.devices === 'object' ? item.devices : {},
                     duration: item.duration || '365',
                     expiryDate: item.expiryDate,
                     status: item.status || 'active',
@@ -2898,6 +2991,11 @@
                             city: item.city || item.ville || existing.city,
                             phone: item.phone || item.telephone || existing.phone,
                             maxDevices: item.maxDevices || existing.maxDevices || 1,
+                            usedDevices: Math.max(
+                                parseInt(item.usedDevices, 10) || 0,
+                                (item.devices && typeof item.devices === 'object') ? Object.keys(item.devices).length : 0
+                            ),
+                            devices: item.devices || existing.devices || {},
                             expiryDate: item.expiryDate || existing.expiryDate,
                             status: item.status || existing.status || 'active',
                             notes: item.notes || existing.notes || '',
@@ -2914,6 +3012,11 @@
                             phone: item.phone || item.telephone || '',
                             key: cleanKey,
                             maxDevices: item.maxDevices || 3,
+                            usedDevices: Math.max(
+                                parseInt(item.usedDevices, 10) || 0,
+                                (item.devices && typeof item.devices === 'object') ? Object.keys(item.devices).length : 0
+                            ),
+                            devices: item.devices || {},
                             expiryDate: item.expiryDate || calculateExpiryDateStr('365'),
                             status: item.status || 'active',
                             createdAt: item.createdAt || item.issuedAt || new Date().toISOString(),
@@ -2948,7 +3051,7 @@
                 return;
             }
 
-            const headers = ['Application', 'Nom Praticien', 'Num Ordre', 'Specialite', 'Ville', 'Telephone', 'Cle Licence', 'Postes', 'Expiration', 'Statut', 'Date Creation'];
+            const headers = ['Application', 'Nom Praticien', 'Num Ordre', 'Specialite', 'Ville', 'Telephone', 'Cle Licence', 'Appareils Utilises', 'Postes Autorises', 'Expiration', 'Statut', 'Date Creation'];
             const rows = list.map(item => [
                 `"${(item.app || '').replace(/"/g, '""')}"`,
                 `"${(item.doctorName || '').replace(/"/g, '""')}"`,
@@ -2957,6 +3060,7 @@
                 `"${(item.city || '').replace(/"/g, '""')}"`,
                 `"${(item.phone || '').replace(/"/g, '""')}"`,
                 `"${(item.key || '').replace(/"/g, '""')}"`,
+                `"${getEffectiveUsedDevices(item)}"`,
                 `"${item.maxDevices || 1}"`,
                 `"${item.expiryDate || ''}"`,
                 `"${item.status || 'active'}"`,

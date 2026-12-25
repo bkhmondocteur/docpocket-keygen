@@ -22,13 +22,14 @@ Tableau de bord unifié et autonome sous forme de **Progressive Web App (PWA)** 
    - **FinPocket** : Nom du Praticien / Cabinet, N° Ordre / Matricule, Postes (1, 3, 5), Durée. Clé format : `FIN-XXXX-XXXX-XXXX-XXXX`.
    - **GlycoPocket** : Nom du Médecin / Diabétologue, N° Ordre, Spécialité, Durée. Clé format : `GLYCO-XXXX-XXXX-XXXX-XXXX`.
 
-3. **🔥 Synchronisation & Gestion Complète Firebase Realtime Database (CRUD) :**
-   - **Visualisation & Consultation en temps réel :** Aperçu du statut cloud (`☁️ Firebase` / `💾 Local`), synchronisation bidirectionnelle directe (`/docpocket_licenses_registry`).
+3. **🔥 Synchronisation & Gestion Complète sur un Projet Firebase Unifié (`docpocket-rdv`) :**
+   - **Projet Firebase Unifié par Défaut :** Toutes les applications sont pré-configurées sur la même base Firebase Realtime Database (`https://docpocket-rdv-default-rtdb.europe-west1.firebasedatabase.app`, nœud `/docpocket_licenses_registry`).
+   - **Visualisation & Consultation en temps réel :** Statut actif/révoqué/expiré, badge cloud (`☁️ Firebase` / `💾 Local`), période de validité (`Du ... au ...`) et nombre d'appareils utilisés (`📱 utilisés / max`) avec barre d'occupation.
    - **Enregistrement automatique :** Chaque clé générée pour n'importe quelle application est instantanément écrite sur Firebase.
-   - **Révocation instantanée (Revoke) :** Désactivation en un clic d'une licence compromise ou impayée (`active` ⇄ `revoked`), enregistrant la date exacte de révocation et la propageant immédiatement sur Firebase pour bloquer l'accès client.
-   - **Modification à tout moment (Edit Modal) :** Modal d'édition intégrée permettant de modifier le nom du praticien, N° d'ordre, spécialité, ville, téléphone, nombre de postes, notes administratives, et de prolonger la validité (+1 An, +2 Ans, À vie) avec synchronisation immédiate sur Firebase (`PATCH`).
-   - **Suppression définitive (Delete) :** Suppression d'une licence du registre local et effacement direct de la branche Firebase correspondante (`DELETE`).
-   - **Mode Hors-Ligne (Offline fallback) :** Fonctionne à 100% en local (`localStorage`) avec reconnexion et synchronisation dès que Firebase est configuré.
+   - **Révocation instantanée (Revoke) :** Désactivation en un clic d'une licence compromise ou impayée (`active` ⇄ `revoked`), enregistrant la date exacte de révocation sur Firebase.
+   - **Modification à tout moment (Edit Modal) :** Modification du nom du praticien, N° d'ordre, spécialité, ville, téléphone, notes, **nombre d'appareils autorisés et utilisés** (avec réinitialisation en 1 clic ou retrait d'un appareil individuel), et prolongation rapide de la validité (`+30 J`, `+6 Mois`, `+1 An`, `+2 Ans`, `À Vie`) avec synchronisation immédiate sur Firebase.
+   - **Suppression définitive (Delete) :** Suppression d'une licence du registre local et effacement direct sur Firebase (`DELETE`).
+   - **Mode Hors-Ligne (Offline fallback) :** Fonctionne à 100% en local (`localStorage`) avec reconnexion et synchronisation dès que le réseau est disponible.
 
 4. **📋 Registre & Historique Global Avancé :**
    - Suivi centralisé de toutes les licences générées, toutes applications confondues.
